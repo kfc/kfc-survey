@@ -26,6 +26,7 @@ th{background:#f8f8f8;text-align:left;padding:12px;font-size:13px}
 td{padding:11px;border-top:1px solid #eee;font-size:13px;word-break:break-all}
 .copy{color:#d62300;font-weight:bold;cursor:pointer;border:0;background:none}
 .empty{text-align:center;padding:25px;color:#999}
+#debugBox{background:#fffbe6;border:1px solid #f0c040;padding:12px;border-radius:8px;max-width:1100px;margin:0 auto 15px;font-size:12px;white-space:pre-wrap;word-break:break-all}
 @media(max-width:700px){.row{flex-direction:column}}
 </style>
 </head>
@@ -47,13 +48,13 @@ td{padding:11px;border-top:1px solid #eee;font-size:13px;word-break:break-all}
 <div class="card">
 <div class="upload">
 <h3>Upload Transaction Register Excel File</h3>
-<p>Receipt No. = Order ID, Sell-to Contact = Phone, Sales Type, Date, Time auto-detect aagutte</p><br>
+<p>Receipt No. = Order ID, Sell-to Contact = Phone auto-detect</p><br>
 <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" hidden onchange="handleFile(event)">
 <button class="btn-red" onclick="document.getElementById('fileInput').click()">Choose Excel File</button>
 <p id="fileName" style="color:#1a9a4a;font-weight:bold;margin-top:10px"></p>
-<p id="debug" style="color:#555;font-size:13px"></p>
 </div>
 </div>
+<div id="debugBox">Debug: File upload madidmele illi headers kanutte...</div>
 <div class="toolbar">
 <input id="search" placeholder="Search orders, phone numbers..." onkeyup="render()">
 <div><button class="btn-dark" onclick="copyAll()">Copy All Links</button><button class="btn-green" onclick="exportExcel()">Export Excel Result</button></div>
@@ -98,12 +99,15 @@ try{
 let wb=XLSX.read(ev.target.result,{type:'array',cellDates:true});
 let ws=wb.Sheets[wb.SheetNames[0]];
 let arr=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});
+let dbg="Sheet: "+wb.SheetNames.join(', ')+" | Total Rows: "+arr.length+"\n\n";
+for(let i=0;i<Math.min(arr.length,5);i++){ dbg+="Row "+(i+1)+": "+arr[i].join(' | ')+"\n\n"; }
+document.getElementById('debugBox').innerText=dbg;
 let headerRowIdx=-1, header=[];
 for(let i=0;i<Math.min(arr.length,10);i++){
 let row=arr[i].map(c=>String(c).toLowerCase());
 if(row.some(c=>c.includes('receipt'))||row.some(c=>c.includes('sell'))||row.some(c=>c.includes('transact'))||row.some(c=>c.includes('order'))||row.some(c=>c.includes('phone'))){headerRowIdx=i; header=row; break;}
 }
-if(headerRowIdx===-1){document.getElementById('debug').innerText='Header not found! First row: '+arr[0].join(' | '); return;}
+if(headerRowIdx===-1){document.getElementById('debugBox').innerText=dbg+"\nHEADER NOT FOUND!"; return;}
 let idx={cust:-1,order:-1,type:-1,date:-1,time:-1,phone:-1};
 header.forEach((h,i)=>{
 if(h.includes('customer')) idx.cust=i;
@@ -124,9 +128,9 @@ let phone=row[idx.phone]||'';
 if(!order && !phone) continue;
 data.push({cust: idx.cust>=0?row[idx.cust]:(data.length+1), order:String(order), type: idx.type>=0?String(row[idx.type]):'', date: fmtDate(idx.date>=0?row[idx.date]:''), time: fmtTime(idx.time>=0?row[idx.time]:''), phone:String(phone)});
 }
-document.getElementById('debug').innerText='Found '+data.length+' rows. Order=Receipt No., Phone=Sell-to Contact';
+document.getElementById('debugBox').innerText=dbg+"\nFound: "+data.length+" rows | Order col: "+idx.order+" Phone col: "+idx.phone+" | First order: "+(data[0]?data[0].order:'none');
 render();
-}catch(err){document.getElementById('debug').innerText='Error: '+err.message; alert('Excel read error: '+err.message);}
+}catch(err){document.getElementById('debugBox').innerText='Error: '+err.message; alert('Error: '+err.message);}
 };
 reader.readAsArrayBuffer(f);
 }
