@@ -39,11 +39,11 @@ td{padding:11px;border-top:1px solid #eee;font-size:13px;word-break:break-all}
 <div class="card">
 <label>Select KFC Store:</label>
 <select id="store" onchange="changeStore()">
-<option value="K877|91KDIPL551-01|Manjunath, K877">KFC - Chandapura (K877)</option>
+<option value="K877|91KDIPL1080-01|Manjunath, K877">KFC - Chandapura (K877)</option>
 <option value="K243|91KDIPL551-01|Ain Uddin T">KFC - Bannerghatta (K243)</option>
 </select>
 <div class="row">
-<div><label>Champ ID:</label><input id="champ" value="91KDIPL551-01"></div>
+<div><label>Champ ID:</label><input id="champ" value="91KDIPL1080-01"></div>
 <div><label>Store SAP Code:</label><input id="sap" value="K877"></div>
 <div><label>RGM Name:</label><input id="rgm" value="Manjunath, K877"></div>
 </div>
@@ -65,60 +65,4 @@ td{padding:11px;border-top:1px solid #eee;font-size:13px;word-break:break-all}
 </div>
 
 <table>
-<thead><tr><th>Customer No.</th><th>Order ID</th><th>Sales Type</th><th>Date</th><th>Time</th><th>Phone</th><th>Generated Survey Link</th><th>Action</th></tr></thead>
-<tbody id="tbody"><tr><td colspan="8" class="empty">No sales data loaded yet. Upload an Excel file above to generate links.</td></tr></tbody>
-</table>
-
-<script>
-let data=[];
-function changeStore(){
-let v=document.getElementById('store').value.split('|');
-document.getElementById('sap').value=v[0];
-document.getElementById('champ').value=v[1];
-document.getElementById('rgm').value=v[2];
-render();
-}
-function makeLink(r){
-let champ=document.getElementById('champ').value;
-let sap=document.getElementById('sap').value;
-let p=new URLSearchParams({champ:champ,store:sap,order:r.order||'',date:r.date||'',time:r.time||'',phone:r.phone||'',type:r.type||''});
-return "https://www.kfc-listens.com/?"+p.toString();
-}
-function handleFile(e){
-let f=e.target.files[0]; if(!f) return;
-document.getElementById('fileName').innerText="Loaded: "+f.name;
-let reader=new FileReader();
-reader.onload=function(ev){
-let wb=XLSX.read(ev.target.result,{type:'array'});
-let ws=wb.Sheets[wb.SheetNames[0]];
-let rows=XLSX.utils.sheet_to_json(ws,{defval:''});
-data=rows.map((r,i)=>{
-let keys={}; Object.keys(r).forEach(k=>keys[k.toLowerCase().trim()]=r[k]);
-return {cust:keys['customer no']||keys['customer']||keys['customer no.']||i+1, order:keys['order id']||keys['order']||'', type:keys['sales type']||keys['type']||'', date:keys['date']||'', time:keys['time']||'', phone:keys['phone number']||keys['phone']||''};
-});
-render();
-};
-reader.readAsArrayBuffer(f);
-}
-function render(){
-let q=(document.getElementById('search').value||'').toLowerCase();
-let tb=document.getElementById('tbody');
-let filtered=data.filter(r=>JSON.stringify(r).toLowerCase().includes(q));
-if(!filtered.length){tb.innerHTML='<tr><td colspan="8" class="empty">No sales data loaded yet. Upload an Excel file above to generate links.</td></tr>';return;}
-tb.innerHTML=filtered.map((r,i)=>{let link=makeLink(r); return <tr><td>${r.cust}</td><td>${r.order}</td><td>${r.type}</td><td>${r.date}</td><td>${r.time}</td><td>${r.phone}</td><td style="color:#0b5ed7;font-size:12px">${link}</td><td><button class="copy" onclick="navigator.clipboard.writeText('${link}');alert('Copied!')">Copy</button></td></tr>}).join('');
-}
-function copyAll(){
-if(!data.length) return alert('First upload Excel file');
-let txt=data.map(r=>makeLink(r)).join('\n');
-navigator.clipboard.writeText(txt); alert(data.length+' links copied!');
-}
-function exportExcel(){
-if(!data.length) return alert('First upload Excel file');
-let out=data.map(r=>({...r, surveyLink:makeLink(r)}));
-let ws=XLSX.utils.json_to_sheet(out);
-let wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Survey Links');
-XLSX.writeFile(wb,'KFC_Survey_Links.xlsx');
-}
-</script>
-</body>
-</html>
+<thead><tr><th>Customer No.</th><th>Order ID</th><th>Sales Type</th><th>Date</th><th>Time</th
